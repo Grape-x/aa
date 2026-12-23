@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>交通与路灯实时控制台</title>
+  <style>
+    :root {
+      --bg: #101722;
+      --panel: #192333;
+      --line: #2c3a4d;
+      --text: #eaf1fa;
+      --muted: #a4b3c6;
+      --green: #54e5a1;
+      --amber: #ffcf69
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.55 'Microsoft YaHei', system-ui, sans-serif
+    }
+
+    main {
+      max-width: 1420px;
+      margin: auto;
+      padding: 30px
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 25px
+    }
+
+    h1 {
+      font-size: 28px;
+      letter-spacing: 1px;
+      margin: 3px 0
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0
+    }
+
+    .eyebrow {
+      color: var(--green);
+      font: 12px monospace;
+      letter-spacing: 3px
+    }
+
+    .sub,
+    small {
+      color: var(--muted)
+    }
+
+    .sub {
+      margin: 5px 0
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      padding: 10px 13px;
+      background: #111b28;
+      color: var(--text)
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    button.primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #09251b;
+      font-weight: 700
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    button:hover:enabled {
+      filter: brightness(1.12)
+    }
+
+    :focus-visible {
+      outline: 3px solid #82bdff;
+      outline-offset: 3px
+    }
+
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #172233;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 17px;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .badge {
+      color: var(--amber);
+      font-weight: 600
+    }
+
+    .badge.live {
+      color: var(--green)
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      overflow: hidden
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 15px
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .junction {
+      position: relative;
+      height: 385px;
+      background: #21382f;
+      border-radius: 12px;
+      overflow: hidden
+    }
+
+    .road-v {
+      position: absolute;
+      width: 130px;
+      height: 100%;
+      left: calc(50% - 65px);
+      background: #344052
+    }
+
+    .road-h {
+      position: absolute;
+      height: 122px;
+      width: 100%;
+      top: calc(50% - 61px);
+      background: #344052
+    }
+
+    .road-v:before {
+      content: '';
+      position: absolute;
+      left: 64px;
+      height: 100%;
+      border-left: 2px dashed #85909c
+    }
+
+    .road-h:before {
+      content: '';
+      position: absolute;
+      top: 60px;
+      width: 100%;
+      border-top: 2px dashed #85909c
+    }
+
+    .center {
+      position: absolute;
+      width: 130px;
+      height: 122px;
+      left: calc(50% - 65px);
+      top: calc(50% - 61px);
+      background: #344052
+    }
+
+    .cross {
+      position: absolute;
+      width: 124px;
+      height: 20px;
+      background: repeating-linear-gradient(90deg, #dce5df 0 9px, transparent 9px 17px);
+      left: calc(50% - 62px)
+    }
+
+    .cross.n {
+      top: 102px
+    }
+
+    .cross.s {
+      bottom: 102px
+    }
+
+    .signal {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #101722ed;
+      border: 1px solid #526176;
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 24px #0004
+    }
+
+    .signal.n {
+      top: 17px;
+      left: calc(50% - 75px)
+    }
+
+    .signal.s {
+      bottom: 17px;
+      left: calc(50% - 75px)
+    }
+
+    .signal.w {
+      left: 12px;
+      top: calc(50% - 25px)
+    }
+
+    .signal.e {
+      right: 12px;
+      top: calc(50% - 25px)
+    }
+
+    .bulb {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #48515c
+    }
+
+    .bulb.red.on {
+      background: #ff626b;
+      box-shadow: 0 0 15px #ff626b99
+    }
+
+    .bulb.green.on {
+      background: var(--green);
+      box-shadow: 0 0 15px #54e5a199
+    }
+
+    .signal span {
+      font-size: 12px
+    }
+
+    .center-text {
+      position: absolute;
+      top: calc(50% - 42px);
+      left: calc(50% - 64px);
+      width: 128px;
+      text-align: center;
+      z-index: 2;
+      background: #263344;
+      border: 1px solid #75869b;
+      border-radius: 10px;
+      padding: 8px 0
+    }
+
+    .center-text strong {
+      font-size: 30px;
+      font-variant-numeric: tabular-nums;
+      display: block;
+      line-height: 1.2
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 15px
+    }
+
+    .metric {
+      background: #121c2a;
+      border-radius: 10px;
+      padding: 12px
+    }
+
+    .metric small {
+      display: block
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 19px;
+      margin-top: 4px
+    }
+
+    .street {
+      position: relative;
+      height: 240px;
+      background: linear-gradient(#14263b, #2b3a4a);
+      border-radius: 12px;
+      padding: 30px 15px 0;
+      display: flex;
+      justify-content: space-around;
+      align-items: end;
+      border-bottom: 22px solid #354357
+    }
+
+    .lamp {
+      position: relative;
+      width: 9%;
+      height: 135px;
+      border-right: 3px solid #8493a6
+    }
+
+    .lamp:before {
+      content: '';
+      position: absolute;
+      right: -3px;
+      top: 0;
+      width: 28px;
+      height: 9px;
+      background: #77879a;
+      border-radius: 5px
+    }
+
+    .lamp:after {
+      content: '';
+      position: absolute;
+      right: -5px;
+      top: 7px;
+      width: 46px;
+      height: 115px;
+      clip-path: polygon(38% 0, 65% 0, 100% 100%, 0 100%);
+      background: transparent;
+      transform: translateX(13px);
+      pointer-events: none
+    }
+
+    .lamp.on:before {
+      background: #ffe2a0;
+      box-shadow: 0 0 20px #ffda81
+    }
+
+    .lamp.on:after {
+      background: linear-gradient(#ffe2a066, #ffe2a000)
+    }
+
+    .lamp b {
+      position: absolute;
+      bottom: -20px;
+      right: -5px;
+      font-size: 10px;
+      color: #bdcad9
+    }
+
+    .lamp-row {
+      display: flex;
+      gap: 6px;
+      margin: 15px 0
+    }
+
+    .led {
+      height: 8px;
+      flex: 1;
+      background: #3a4759;
+      border-radius: 5px
+    }
+
+    .led.on {
+      background: var(--amber);
+      box-shadow: 0 0 8px #ffcf6955
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px
+    }
+
+    .form {
+      display: flex;
+      gap: 12px;
+      align-items: end;
+      flex-wrap: wrap
+    }
+
+    .field {
+      flex: 1;
+      min-width: 120px
+    }
+
+    .field select,
+    .field input {
+      width: 100%
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 12px 0 0
+    }
+
+    .feedback {
+      min-height: 25px;
+      margin-top: 15px;
+      color: var(--amber)
+    }
+
+    details {
+      margin-top: 20px
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted)
+    }
+
+    pre {
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow: auto;
+      font: 12px/1.7 monospace;
+      background: #0c1420;
+      padding: 15px;
+      border-radius: 10px
+    }
+
+    .seg {
+      font-family: monospace;
+      color: var(--amber);
+      letter-spacing: 5px
+    }
+
+    .stale .junction,
+    .stale .street {
+      opacity: .55
+    }
+
+    .foot {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 20px
+    }
+
+    @media(max-width:950px) {
+      main {
+        padding: 16px
+      }
+
+      .grid,
+      .controls {
+        grid-template-columns: 1fr
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column
+      }
+
+      .junction {
+        height: 350px
+      }
+    }
+
+    @media(prefers-reduced-motion:no-preference) {
+
+      .bulb,
+      .led,
+      .lamp:before {
+        transition: background .15s
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <div class="eyebrow">STM32 · 双节点</div>
+        <h1>交通与路灯实时控制台</h1>
+        <p class="sub">看见路口状态，实时调整通行时间与路灯。</p>
+      </div>
+      <div class="actions">
+        <button id="demo">演示界面</button>
+        <button id="connect" class="primary">连接开发板</button>
+        <button id="disconnect" disabled>断开</button>
+      </div>
+    </header>
+    <div class="statusbar"><span class="badge" id="status" role="status">未连接 · 等待开发板数据</span><span class="sub" id="updated">串口 115200 · 8N1</span></div>
+    <div class="grid" id="visual">
+      <section class="card">
+        <div class="head">
+          <h2>十字路口</h2>
+          <span class="pill" id="phase">等待状态</span>
+        </div>
+        <div class="junction">
+          <div class="road-v"></div>
+          <div class="road-h"></div>
+          <div class="center"></div>
+          <div class="cross n"></div>
+          <div class="cross s"></div>
+          <div class="signal n" data-axis="ns"><span>北</span><i class="bulb red"></i><i class="bulb green"></i></div>
+          <div class="signal s" data-axis="ns"><span>南</span><i class="bulb red"></i><i class="bulb green"></i></div>
+          <div class="signal w" data-axis="ew"><span>西</span><i class="bulb red"></i><i class="bulb green"></i></div>
+          <div class="signal e" data-axis="ew"><span>东</span><i class="bulb red"></i><i class="bulb green"></i></div>
+          <div class="center-text"><small id="direction">当前通行</small><strong id="countdown">--</strong><small>剩余秒数</small></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><small>南北车流量</small><strong id="nsState">--</strong></div>
+          <div class="metric"><small>东西车流量</small><strong id="ewState">--</strong></div>
+          <div class="metric"><small>数码管显示</small><strong id="seg" class="seg">- --</strong></div>
+        </div>
+        <p class="note">E 表示南北通行，S 表示东西通行。东西方向灯态根据南北状态推导；1# 主设备显示东西方向灯，2# 从设备显示南北方向灯。</p>
+      </section>
+      <section class="card">
+        <div class="head">
+          <h2>智能路灯</h2>
+          <span class="pill" id="modeState">等待状态</span>
+        </div>
+        <div class="street" id="street"></div>
+        <div class="lamp-row" id="leds"></div>
+        <div class="metrics">
+          <div class="metric"><small>环境光</small><strong id="lightState">--</strong></div>
+          <div class="metric"><small>控制等级</small><strong id="brightnessState">--</strong></div>
+          <div class="metric"><small>GPIO亮灯输出</small><strong id="countState">-- / 8</strong></div>
+        </div>
+        <p class="note" id="lampNote">等待开发板的灯条输出数据。</p>
+        <p class="note">自动模式：光照越暗，亮灯越多（P=100−光照%，N=(8P+50)/100）。</p>
+      </section>
+    </div>
+    <div class="controls">
+      <section class="card">
+        <div class="head">
+          <h2>交通配时设置</h2>
+          <small>确认后应用到当前阶段</small>
+        </div>
+        <div class="form">
+          <div class="field">
+            <label for="ns">南北车流量</label>
+            <select id="ns">
+              <option value="0">低 · 10 秒</option>
+              <option value="1">中 · 15 秒</option>
+              <option value="2" selected>高 · 30 秒</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ew">东西车流量</label>
+            <select id="ew">
+              <option value="0">低 · 10 秒</option>
+              <option value="1">中 · 15 秒</option>
+              <option value="2" selected>高 · 30 秒</option>
+            </select>
+          </div>
+          <button id="applyTraffic" class="primary" disabled>确认配时</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head">
+          <h2>路灯控制</h2>
+        </div>
+        <div class="form">
+          <div class="field">
+            <label for="mode">控制模式</label>
+            <select id="mode">
+              <option value="AUTO">自动 · 跟随光照</option>
+              <option value="MANUAL">手动 · 指定等级</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="percent">手动等级（0～100%）</label>
+            <input id="percent" type="number" min="0" max="100" step="1" value="50" disabled>
+          </div>
+          <button id="applyLight" class="primary" disabled>确认路灯</button>
+        </div>
+        <div id="demoLightBox" hidden style="margin-top:15px">
+          <label for="demoLight">演示光照（仅演示）</label>
+          <input id="demoLight" type="range" min="0" max="100" value="60" style="width:100%">
+        </div>
+      </section>
+    </div>
+    <div class="feedback" id="feedback" role="status">连接开发板后，界面依据串口上报更新；也可先点击“演示界面”查看效果。</div>
+    <details>
+      <summary>通信记录与使用说明</summary>
+      <p class="note">下载此 HTML 后，用电脑端 Chrome / Edge 打开并连接串口；关闭占用同一串口的其他调试助手。真实连接需开发板运行综合模块。界面每次以 STATE / LEDS 上报为准，超过 3 秒未收到状态会提示中断。LEDS 为逻辑亮灯掩码（bit0=PE8…bit7=PE15，1=亮），当前页面显示 1# 主设备；不能检测 LED 是否实际发光。</p>
+      <pre id="log">等待连接。</pre>
+    </details>
+    <p class="foot">交通灯与路灯可视化 · 兼容现有 TRAFFIC / LIGHT / STATE / LEDS 协议</p>
+  </main>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const levels = ['低', '中', '高'],
+      durations = [10, 15, 30];
+    let port = null,
+      reader = null,
+      writer = null,
+      readPromise = null,
+      connected = false,
+      demonstrating = false,
+      lastState = 0,
+      buffer = '',
+      state = null,
+      mask = null,
+      pending = null,
+      demoTimer = null,
+      lastLed = 0;
+    for (let i = 0; i < 8; i++) {
+      const l = document.createElement('div');
+      l.className = 'lamp';
+      l.innerHTML = '<b>' + (i + 1) + '</b>';
+      $('street').append(l);
+      const d = document.createElement('i');
+      d.className = 'led';
+      $('leds').append(d);
+    }
+
+    function log(t) {
+      $('log').textContent = ($('log').textContent + '\n' + new Date().toLocaleTimeString() + ' ' + t).slice(-12000);
+    }
+
+    function feedback(t) {
+      $('feedback').textContent = t;
+    }
+
+    function fresh() {
+      return demonstrating || (connected && lastState > 0 && Date.now() - lastState < 3000);
+    }
+
+    function controls() {
+      const enabled = fresh() && !pending;
+      $('applyTraffic').disabled = !enabled;
+      $('applyLight').disabled = !enabled;
+      $('connect').disabled = connected || demonstrating;
+      $('disconnect').disabled = !connected;
+      $('percent').disabled = $('mode').value !== 'MANUAL';
+    }
+
+    function lamps(m) {
+      for (let i = 0; i < 8; i++) {
+        const on = m !== null && Boolean(m & (1 << i));
+        $('street').children[i].classList.toggle('on', on);
+        $('leds').children[i].classList.toggle('on', on);
+      }
+      $('countState').textContent = m === null ? '-- / 8' : Array.from({
+        length: 8
+      }, (_, i) => (m >> i) & 1).reduce((a, b) => a + b, 0) + ' / 8';
+    }
+
+    function render() {
+      if (!state) return;
+      const s = state;
+      document.querySelectorAll('.signal').forEach(el => {
+        const green = el.dataset.axis === 'ns' ? s.ng : !s.ng;
+        el.querySelector('.red').classList.toggle('on', !green);
+        el.querySelector('.green').classList.toggle('on', green);
+      });
+      $('phase').textContent = s.ng ? '南北通行 · 东西等待' : '东西通行 · 南北等待';
+      $('direction').textContent = s.ng ? '南北方向通行' : '东西方向通行';
+      $('countdown').textContent = s.sec;
+      $('nsState').textContent = levels[s.ns] + ' · ' + durations[s.ns] + 's';
+      $('ewState').textContent = levels[s.ew] + ' · ' + durations[s.ew] + 's';
+      $('seg').textContent = (s.ng ? 'E' : 'S') + ' ' + String(s.sec).padStart(2, '0');
+      $('modeState').textContent = s.auto ? '自动模式' : '手动模式';
+      $('lightState').textContent = s.light + '%';
+      $('brightnessState').textContent = s.brightness + '%';
+      lamps(mask);
+      $('lampNote').textContent = mask === null ? '等待新的 LEDS 输出数据。' : '逻辑亮灯掩码 0x' + mask.toString(16).toUpperCase().padStart(2, '0') + ' · bit0=PE8，1=亮（1#主设备）';
+    }
+
+    function parse(line) {
+      log('收 ← ' + line);
+      if (line === 'OK') {
+        if (pending) {
+          pending.ack = true;
+          feedback('开发板已接收命令，等待状态回报…');
+        }
+        return;
+      }
+      if (line.startsWith('ERR ')) {
+        pending = null;
+        feedback('开发板返回：' + line);
+        controls();
+        return;
+      }
+      const m = /^STATE ([0-2]) ([0-2]) ([01]) (\d+) ([01]) (\d+) (\d+)$/.exec(line);
+      if (m) {
+        const vals = m.slice(1).map(Number);
+        if (vals[3] > 99 || vals[5] > 100 || vals[6] > 100) {
+          log('忽略超出范围的状态');
+          return;
+        }
+        state = {
+          ns: vals[0],
+          ew: vals[1],
+          ng: !!vals[2],
+          sec: vals[3],
+          auto: !!vals[4],
+          brightness: vals[5],
+          light: vals[6]
+        };
+        lastState = Date.now();
+        if (pending && pending.ack) {
+          feedback('开发板已确认，实时状态已更新。');
+          pending = null;
+        }
+        render();
+        health();
+        return;
+      }
+      const d = /^LEDS ([0-8]) ([0-9a-fA-F]{2})$/.exec(line);
+      if (d) {
+        mask = parseInt(d[2], 16);
+        lastLed = Date.now();
+        render();
+        return;
+      }
+      if (line.startsWith('FW ')) $('updated').textContent = '固件 ' + line.slice(3) + ' · 115200 / 8N1';
+    }
+
+    function health() {
+      if (demonstrating) {
+        $('status').textContent = '演示模式 · 非开发板数据';
+        $('status').className = 'badge';
+        $('visual').classList.remove('stale');
+      } else if (connected) {
+        const ok = fresh();
+        $('status').textContent = ok ? '已连接 · 实时数据更新' : '已连接 · ' + (lastState ? '数据已中断，画面保留最后状态' : '等待开发板状态');
+        $('status').className = 'badge' + (ok ? ' live' : '');
+        $('visual').classList.toggle('stale', !ok);
+        if (mask !== null && Date.now() - lastLed > 3000) {
+          mask = null;
+          lamps(null);
+          $('lampNote').textContent = '灯条数据已过期，等待 LEDS 上报。';
+        }
+      } else {
+        $('status').textContent = '未连接 · ' + (state ? '画面为最后状态' : '等待开发板数据');
+        $('status').className = 'badge';
+        $('visual').classList.toggle('stale', !!state);
+      }
+      if (pending && Date.now() - pending.time > 4000) {
+        pending = null;
+        feedback('未收到完整确认，请检查连接及开发板状态。');
+      }
+      controls();
+    }
+    async function send(cmd) {
+      if (demonstrating) {
+        demoCommand(cmd);
+        return;
+      }
+      if (!fresh() || pending) return;
+      pending = {
+        time: Date.now(),
+        ack: false
+      };
+      controls();
+      try {
+        await writer.write(new TextEncoder().encode(cmd + '\n'));
+        log('发 → ' + cmd);
+        feedback('设置已发送，等待开发板确认…');
+      } catch (e) {
+        pending = null;
+        feedback('发送失败：' + e.message);
+        controls();
+      }
+    }
+    async function readLoop() {
+      try {
+        while (connected) {
+          const r = await reader.read();
+          if (r.done) break;
+          buffer += new TextDecoder().decode(r.value);
+          if (buffer.length > 8192) {
+            buffer = '';
+            log('接收缓存已重置');
+          }
+          let at;
+          while ((at = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, at).replace(/\r/g, '').trim();
+            buffer = buffer.slice(at + 1);
+            if (line) parse(line);
+          }
+        }
+      } catch (e) {
+        log('接收结束：' + e.message);
+      } finally {
+        connected = false;
+        try {
+          reader.releaseLock();
+        } catch (e) {}
+        reader = null;
+        try {
+          writer.releaseLock();
+        } catch (e) {}
+        writer = null;
+        try {
+          await port.close();
+        } catch (e) {}
+        port = null;
+        pending = null;
+        health();
+      }
+    }
+    $('connect').onclick = async () => {
+      if (!navigator.serial) {
+        feedback('当前浏览器不支持串口。请下载文件后用电脑端 Chrome / Edge 打开。');
+        return;
+      }
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({
+          baudRate: 115200,
+          dataBits: 8,
+          stopBits: 1,
+          parity: 'none',
+          flowControl: 'none'
+        });
+        writer = port.writable.getWriter();
+        reader = port.readable.getReader();
+        connected = true;
+        buffer = '';
+        lastState = 0;
+        mask = null;
+        state = null;
+        lamps(null);
+        readPromise = readLoop();
+        health();
+        feedback('串口已连接，等待开发板状态。');
+        await writer.write(new TextEncoder().encode('GET\n'));
+      } catch (e) {
+        feedback('连接未完成：' + e.message);
+        if (port && !connected) {
+          try {
+            await port.close();
+          } catch (x) {}
+          port = null;
+        }
+        health();
+      }
+    };
+    $('disconnect').onclick = async () => {
+      connected = false;
+      pending = null;
+      try {
+        await reader?.cancel();
+        await readPromise;
+      } catch (e) {
+        log(e.message);
+      }
+      health();
+      feedback('已断开串口。');
+    };
+    $('mode').onchange = controls;
+    $('applyTraffic').onclick = () => send('TRAFFIC ' + $('ns').value + ' ' + $('ew').value);
+    $('applyLight').onclick = () => {
+      if ($('mode').value === 'AUTO') {
+        send('LIGHT AUTO');
+        return;
+      }
+      const n = Number($('percent').value);
+      if ($('percent').value.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100) {
+        feedback('请输入0～100之间的整数。');
+        return;
+      }
+      send('LIGHT MANUAL ' + n);
+    };
+
+    function demoRender() {
+      const b = state.auto ? 100 - Number($('demoLight').value) : state.manual;
+      state.light = Number($('demoLight').value);
+      state.brightness = b;
+      mask = (1 << Math.floor((b * 8 + 50) / 100)) - 1;
+      render();
+      health();
+    }
+
+    function demoCommand(cmd) {
+      const p = cmd.split(' ');
+      if (p[0] === 'TRAFFIC') {
+        state.ns = Number(p[1]);
+        state.ew = Number(p[2]);
+        state.sec = durations[state.ng ? state.ns : state.ew];
+      } else if (p[1] === 'AUTO') {
+        state.auto = true;
+      } else {
+        state.auto = false;
+        state.manual = Number(p[2]);
+      }
+      demoRender();
+      feedback('演示设置已应用。此操作未发送到开发板。');
+    }
+    $('demo').onclick = () => {
+      if (connected) {
+        feedback('请先断开开发板，再进入演示模式。');
+        return;
+      }
+      demonstrating = !demonstrating;
+      $('demo').textContent = demonstrating ? '退出演示' : '演示界面';
+      $('demoLightBox').hidden = !demonstrating;
+      if (demonstrating) {
+        state = {
+          ns: 2,
+          ew: 1,
+          ng: true,
+          sec: 30,
+          auto: true,
+          brightness: 60,
+          light: 60,
+          manual: 50
+        };
+        demoRender();
+        demoTimer = setInterval(() => {
+          if (state.sec > 1) state.sec--;
+          else {
+            state.ng = !state.ng;
+            state.sec = durations[state.ng ? state.ns : state.ew];
+          }
+          demoRender();
+        }, 1000);
+        feedback('当前为演示模式；连接开发板后才会显示真实上报数据。');
+      } else {
+        clearInterval(demoTimer);
+        state = null;
+        mask = null;
+        lastState = 0;
+        location.reload();
+      }
+    };
+    $('demoLight').oninput = demoRender;
+    setInterval(health, 500);
+    health();
+  </script>
+</body>
+</html>
